@@ -1,4 +1,4 @@
-const CACHE_NAME = 'navigator-cache-v1';
+const CACHE_NAME = 'navigator-cache-v3';
 const URLS_TO_CACHE = [
   './',
   './index.html',

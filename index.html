@@ -51,14 +51,77 @@
         .guna-title { font-size: 14px; font-weight: 700; display: block; margin-bottom: 2px; }
         .guna-sub { font-size: 11px; color: var(--muted); }
 
-        /* Поля ввода */
+        /* Поля ввода с бегущей подсказкой */
         label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-        input[type="text"], textarea {
+        
+        .input-wrapper {
+            position: relative;
+            width: 100%;
+            margin-bottom: 14px;
+            background: #2c2c2e;
+            border: 1px solid #3a3a3c;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .input-wrapper:focus-within {
+            border-color: var(--accent);
+        }
+        .input-wrapper input[type="text"] {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            padding: 12px;
+            color: var(--text);
+            font-size: 14px;
+            margin: 0;
+            font-family: inherit;
+            user-select: text;
+            position: relative;
+            z-index: 2;
+            outline: none;
+        }
+        
+        /* Контейнер бегущей строки */
+        .marquee-placeholder {
+            position: absolute;
+            top: 0;
+            left: 12px;
+            right: 12px;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 1;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .marquee-track {
+            display: inline-flex;
+            white-space: nowrap;
+            will-change: transform;
+            animation: marqueeLoop 14s linear infinite;
+        }
+        .marquee-track span {
+            padding-right: 90px; /* Большой разрыв между концом и началом */
+        }
+        @keyframes marqueeLoop {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Скрываем бегущую строку, если в поле есть текст или фокус */
+        .input-wrapper.has-value .marquee-placeholder,
+        .input-wrapper:focus-within .marquee-placeholder {
+            display: none;
+        }
+
+        textarea {
             width: 100%; background: #2c2c2e; border: 1px solid #3a3a3c; border-radius: 10px;
             padding: 12px; color: var(--text); font-size: 14px; margin-bottom: 12px;
-            font-family: inherit; user-select: text;
+            font-family: inherit; user-select: text; resize: none; height: 64px; outline: none;
         }
-        textarea { resize: none; height: 64px; }
         input[type="range"] { width: 100%; margin: 8px 0 14px; accent-color: var(--accent); }
 
         /* Кнопки */
@@ -160,7 +223,7 @@
                 </div>
             </div>
 
-            <!-- Протокол Тамаса (блокирует Вектор дня) -->
+            <!-- Протокол Тамаса -->
             <div class="protocol-box tamas" id="tamasProtocolBox">
                 <div style="font-size:14px; color:var(--blue); font-weight:700; margin-bottom:6px;">
                     Обнаружен Тамас (инерция и вялость)
@@ -171,7 +234,7 @@
                 </div>
             </div>
 
-            <!-- Протокол Раджаса (блокирует Вектор дня до полноэкранного сброса) -->
+            <!-- Протокол Раджаса -->
             <div class="protocol-box" id="rajasResetBox">
                 <div style="font-size:14px; color:var(--accent); font-weight:700; margin-bottom:6px;">
                     Обнаружен Раджас (избыток суеты)
@@ -183,21 +246,53 @@
             </div>
         </div>
 
-        <!-- Блок 2: Вектор дня (скрывается при Тамасе и неразряженном Раджасе) -->
+        <!-- Блок 2: Вектор дня -->
         <div class="card" id="vectorCard">
             <h3>2. Вектор дня (SPEC + Премортем)</h3>
             
             <label>SELECT: Главная измеримая цель дня</label>
-            <input type="text" id="goalSelect" placeholder="Конкретный результат (программируем РАС)">
+            <div class="input-wrapper" id="wrap-goalSelect">
+                <input type="text" id="goalSelect" oninput="toggleMarquee(this)">
+                <div class="marquee-placeholder">
+                    <div class="marquee-track">
+                        <span>Конкретный результат (программируем ретикулярную активирующую систему мозга)</span>
+                        <span>Конкретный результат (программируем ретикулярную активирующую систему мозга)</span>
+                    </div>
+                </div>
+            </div>
 
             <label>PROJECT: Картина факта обладания (без надрыва)</label>
-            <input type="text" id="goalProject" placeholder="Что я вижу/чувствую, когда задача решена">
+            <div class="input-wrapper" id="wrap-goalProject">
+                <input type="text" id="goalProject" oninput="toggleMarquee(this)">
+                <div class="marquee-placeholder">
+                    <div class="marquee-track" style="animation-duration: 15s;">
+                        <span>Что я вижу и ощущаю, когда задача уже решена (без эйфории и ожидания)</span>
+                        <span>Что я вижу и ощущаю, когда задача уже решена (без эйфории и ожидания)</span>
+                    </div>
+                </div>
+            </div>
 
             <label>ПРЕМОРТЕМ: Главное препятствие и страховка</label>
-            <input type="text" id="goalObstacle" placeholder="Где я могу забуксовать и какой запасной ход">
+            <div class="input-wrapper" id="wrap-goalObstacle">
+                <input type="text" id="goalObstacle" oninput="toggleMarquee(this)">
+                <div class="marquee-placeholder">
+                    <div class="marquee-track" style="animation-duration: 14.5s;">
+                        <span>Где я могу забуксовать, какой риск возникнет и мой запасной ход</span>
+                        <span>Где я могу забуксовать, какой риск возникнет и мой запасной ход</span>
+                    </div>
+                </div>
+            </div>
 
             <label>COLLECT (WINeuver): Первый физический шаг</label>
-            <input type="text" id="goalStep" placeholder="Конкретное действие в рамках моей Дхармы">
+            <div class="input-wrapper" id="wrap-goalStep">
+                <input type="text" id="goalStep" oninput="toggleMarquee(this)">
+                <div class="marquee-placeholder">
+                    <div class="marquee-track" style="animation-duration: 13.5s;">
+                        <span>Конкретное физическое действие прямо сейчас в рамках моей Дхармы</span>
+                        <span>Конкретное физическое действие прямо сейчас в рамках моей Дхармы</span>
+                    </div>
+                </div>
+            </div>
 
             <button class="btn btn-primary" onclick="saveMorningPlan()">Зафиксировать вектор дня</button>
         </div>
@@ -281,6 +376,23 @@
     let selectedGuna = 'Саттва';
     let rajasCleared = false;
     let audioCtx = null;
+
+    // --- УПРАВЛЕНИЕ БЕГУЩИМИ ПОДСКАЗКАМИ ---
+    function toggleMarquee(inputEl) {
+        const wrapper = inputEl.parentElement;
+        if (inputEl.value.trim().length > 0) {
+            wrapper.classList.add('has-value');
+        } else {
+            wrapper.classList.remove('has-value');
+        }
+    }
+
+    function refreshAllMarquees() {
+        ['goalSelect', 'goalProject', 'goalObstacle', 'goalStep'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) toggleMarquee(el);
+        });
+    }
 
     // --- ЗВУК ЧАШИ (Синтез) ---
     function playBowl() {
@@ -374,12 +486,10 @@
                 vectorCard.style.display = 'block';
             }
         } else {
-            // Саттва
             vectorCard.style.display = 'block';
         }
     }
 
-    // Полноэкранный счетчик сброса Раджаса (60 секунд)
     let fsTimer = null;
     function startFullscreenReset() {
         if (fsTimer) return;
@@ -521,6 +631,7 @@
         if (db.today.project) document.getElementById('goalProject').value = db.today.project;
         if (db.today.obstacle) document.getElementById('goalObstacle').value = db.today.obstacle;
         if (db.today.step) document.getElementById('goalStep').value = db.today.step;
+        refreshAllMarquees();
 
         document.getElementById('dayWakeCount').innerText = db.today.awakenings;
         if (db.today.select) {

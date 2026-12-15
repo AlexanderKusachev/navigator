@@ -146,7 +146,12 @@
         .fullscreen-overlay.active { display: flex; }
         .fs-timer {
             font-size: 84px; font-weight: 200; color: var(--accent);
-            font-variant-numeric: tabular-nums; margin: 24px 0;
+            font-variant-numeric: tabular-nums; margin: 20px 0;
+        }
+        .fs-focus-hint {
+            background: #18181c; border: 1px solid #2c2c2e; border-radius: 14px;
+            padding: 14px 16px; max-width: 330px; margin-bottom: 24px;
+            font-size: 13px; color: var(--text); line-height: 1.45;
         }
 
         .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #2c2c2e; font-size: 14px; }
@@ -165,11 +170,15 @@
 <body>
 
     <div class="fullscreen-overlay" id="rajasFullscreenOverlay">
-        <div style="font-size:18px; font-weight:700; color:var(--accent);">Сброс Раджаса</div>
-        <div style="font-size:14px; color:var(--muted); margin-top:8px; max-width:300px; line-height:1.4;">
+        <div style="font-size:18px; font-weight:700; color:var(--accent);">Сброс Раджаса (Still Point)</div>
+        <div style="font-size:14px; color:var(--muted); margin-top:8px; max-width:310px; line-height:1.4;">
             Успокойте дыхание и отпустите суету. Доступ к планированию откроется автоматически.
         </div>
         <div class="fs-timer" id="fsTimerDisplay">60</div>
+        <div class="fs-focus-hint">
+            <span style="color:var(--accent); font-weight:700; display:block; margin-bottom:4px;">Точка фокуса (Дань-тянь):</span>
+            Опустите внимание из головы вниз — в область живота (ниже пупка) или опору стоп. Слушайте тишину в теле, не обдумывая задачи.
+        </div>
         <button class="btn btn-secondary" style="max-width:220px;" onclick="cancelFullscreenReset()">Отмена</button>
     </div>
 
@@ -210,7 +219,7 @@
                     Обнаружен Раджас (избыток суеты)
                 </div>
                 <div style="font-size:13px; color:var(--text); margin-bottom:12px; line-height:1.4;">
-                    Сначала выполните 1-минутный сброс во весь экран, чтобы перевести энергию в Саттву и открыть планирование.
+                    Сначала выполните 1-минутный сброс во весь экран (фокус в Дань-тянь), чтобы отпустить суету и открыть планирование.
                 </div>
                 <button class="btn btn-primary" onclick="startFullscreenReset()">Выполнить сброс (1 минута)</button>
             </div>
@@ -293,7 +302,7 @@
                 Норма: состояние решимости действовать без вожделения.
             </div>
             
-            <button class="btn btn-secondary" id="dayResetBtn" onclick="runDayReset()">Сбросить важность (60 сек)</button>
+            <button class="btn btn-secondary" id="dayResetBtn" onclick="runDayReset()">Сбросить важность (60 сек • фокус в Дань-тянь)</button>
             <div id="dayResetStatus" style="text-align:center; font-size:14px; color:var(--accent); margin-top:8px; font-weight:700;"></div>
         </div>
     </div>
@@ -540,16 +549,16 @@
         const btnEl = document.getElementById('dayResetBtn');
         btnEl.disabled = true;
         let sec = 60;
-        statusEl.innerText = `${sec} сек`;
+        statusEl.innerText = `${sec} сек • Внимание в Дань-тянь (живот)`;
 
         dayResetTimer = setInterval(() => {
             sec--;
-            statusEl.innerText = `${sec} сек`;
+            statusEl.innerText = `${sec} сек • Внимание в Дань-тянь (живот)`;
             if (sec <= 0) {
                 clearInterval(dayResetTimer);
                 dayResetTimer = null;
                 btnEl.disabled = false;
-                statusEl.innerText = "Сброс завершен.";
+                statusEl.innerText = "Сброс завершен. Точка покоя восстановлена.";
                 playBowl();
             }
         }, 1000);

@@ -81,12 +81,33 @@
         .wake-label { font-size: 15px; font-weight: 600; color: var(--text); margin-top: 4px; display: block; }
         .wake-hint { font-size: 12px; color: var(--muted); margin-top: 4px; display: block; }
 
-        /* Блок сброса кортизола */
-        .reset-box {
+        /* Блоки протоколов Гун */
+        .protocol-box {
             background: #221c14; border: 1px solid var(--accent); border-radius: 12px;
-            padding: 12px; margin-bottom: 12px; text-align: center; display: none;
+            padding: 14px; margin-top: 8px; text-align: center; display: none;
         }
-        .reset-box.visible { display: block; }
+        .protocol-box.visible { display: block; }
+        .protocol-box.tamas {
+            background: #1c1c22; border-color: var(--blue);
+        }
+
+        /* Полноэкранный оверлей сброса Раджаса */
+        .fullscreen-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--bg);
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+        }
+        .fullscreen-overlay.active { display: flex; }
+        .fs-timer {
+            font-size: 84px; font-weight: 200; color: var(--accent);
+            font-variant-numeric: tabular-nums; margin: 24px 0;
+        }
 
         /* Статистика */
         .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #2c2c2e; font-size: 14px; }
@@ -107,6 +128,16 @@
 </head>
 <body>
 
+    <!-- ПОЛНОЭКРАННЫЙ СБРОС РАДЖАСА (60 СЕК) -->
+    <div class="fullscreen-overlay" id="rajasFullscreenOverlay">
+        <div style="font-size:18px; font-weight:700; color:var(--accent);">Сброс Раджаса</div>
+        <div style="font-size:14px; color:var(--muted); margin-top:8px; max-width:300px; line-height:1.4;">
+            Успокойте дыхание и отпустите суету. Доступ к планированию откроется автоматически.
+        </div>
+        <div class="fs-timer" id="fsTimerDisplay">60</div>
+        <button class="btn btn-secondary" style="max-width:220px;" onclick="cancelFullscreenReset()">Отмена</button>
+    </div>
+
     <div class="header" id="headerTitle">Утро: Настройка SPEC</div>
 
     <!-- ВКЛАДКА 1: УТРЕННИЙ ПРОТОКОЛ -->
@@ -115,31 +146,45 @@
             <h3>1. Калибровка состояния (Гуны)</h3>
             <p>Оцените фон ума перед постановкой цели. Цели ставим только из ясности.</p>
             <div class="guna-grid">
-                <div class="guna-btn" onclick="selectGuna('Тамас', this)">
+                <div class="guna-btn" id="btnGunaTamas" onclick="selectGuna('Тамас', this)">
                     <span class="guna-title">Тамас</span>
                     <span class="guna-sub">Вялость / Сон</span>
                 </div>
-                <div class="guna-btn" onclick="selectGuna('Раджас', this)">
+                <div class="guna-btn" id="btnGunaRajas" onclick="selectGuna('Раджас', this)">
                     <span class="guna-title">Раджас</span>
                     <span class="guna-sub">Суета / Стресс</span>
                 </div>
-                <div class="guna-btn selected" onclick="selectGuna('Саттва', this)">
+                <div class="guna-btn selected" id="btnGunaSattva" onclick="selectGuna('Саттва', this)">
                     <span class="guna-title">Саттва</span>
                     <span class="guna-sub">Ясный штиль</span>
                 </div>
             </div>
 
-            <!-- Встроенный 60-сек сброс при Раджасе -->
-            <div class="reset-box" id="rajasResetBox">
-                <div style="font-size:13px; color:var(--accent); font-weight:600; margin-bottom:6px;">
-                    Обнаружен Раджас (кортизол). Сделайте 60-сек сброс перед планированием:
+            <!-- Протокол Тамаса (блокирует Вектор дня) -->
+            <div class="protocol-box tamas" id="tamasProtocolBox">
+                <div style="font-size:14px; color:var(--blue); font-weight:700; margin-bottom:6px;">
+                    Обнаружен Тамас (инерция и вялость)
                 </div>
-                <div id="breathGuideText" style="font-size:15px; font-weight:700; margin-bottom:8px;">Ритм: 4 сек вдох / 8 сек выдох</div>
-                <button class="btn btn-secondary" style="padding:10px; font-size:13px;" id="quickResetBtn" onclick="runQuickReset('breathGuideText', 'quickResetBtn')">Запустить 60 сек</button>
+                <div style="font-size:13px; color:var(--text); line-height:1.45;">
+                    Постановка целей из Тамаса бесполезна.<br><br>
+                    Приведите себя в порядок за пределами приложения (активная йога, холодная вода, разминка или Нади Шодхана). Когда придете в норму — выберите <strong>Раджас</strong> или <strong>Саттву</strong>.
+                </div>
+            </div>
+
+            <!-- Протокол Раджаса (блокирует Вектор дня до полноэкранного сброса) -->
+            <div class="protocol-box" id="rajasResetBox">
+                <div style="font-size:14px; color:var(--accent); font-weight:700; margin-bottom:6px;">
+                    Обнаружен Раджас (избыток суеты)
+                </div>
+                <div style="font-size:13px; color:var(--text); margin-bottom:12px; line-height:1.4;">
+                    Сначала выполните 1-минутный сброс во весь экран, чтобы перевести энергию в Саттву и открыть планирование.
+                </div>
+                <button class="btn btn-primary" onclick="startFullscreenReset()">Выполнить сброс (1 минута)</button>
             </div>
         </div>
 
-        <div class="card">
+        <!-- Блок 2: Вектор дня (скрывается при Тамасе и неразряженном Раджасе) -->
+        <div class="card" id="vectorCard">
             <h3>2. Вектор дня (SPEC + Премортем)</h3>
             
             <label>SELECT: Главная измеримая цель дня</label>
@@ -184,8 +229,8 @@
                 Норма: состояние решимости действовать без вожделения.
             </div>
             
-            <button class="btn btn-secondary" id="dayResetBtn" onclick="runQuickReset('dayResetStatus', 'dayResetBtn')">Сбросить важность (60 сек дыхания 4–8)</button>
-            <div id="dayResetStatus" style="text-align:center; font-size:13px; color:var(--accent); margin-top:8px; font-weight:600;"></div>
+            <button class="btn btn-secondary" id="dayResetBtn" onclick="runDayReset()">Сбросить важность (60 сек)</button>
+            <div id="dayResetStatus" style="text-align:center; font-size:14px; color:var(--accent); margin-top:8px; font-weight:700;"></div>
         </div>
     </div>
 
@@ -234,6 +279,7 @@
 <script>
     const DB_KEY = 'navigator_pwa_db';
     let selectedGuna = 'Саттва';
+    let rajasCleared = false;
     let audioCtx = null;
 
     // --- ЗВУК ЧАШИ (Синтез) ---
@@ -300,18 +346,70 @@
         }
     }
 
-    // --- ЛОГИКА ВКЛАДКИ "УТРО" ---
+    // --- ЛОГИКА ВКЛАДКИ "УТРО" И ГУН ---
     function selectGuna(guna, el) {
         selectedGuna = guna;
+        rajasCleared = false;
         document.querySelectorAll('.guna-btn').forEach(b => b.classList.remove('selected'));
         el.classList.add('selected');
+        updateGunaVisibility();
+    }
 
-        const resetBox = document.getElementById('rajasResetBox');
-        if (guna === 'Раджас') {
-            resetBox.classList.add('visible');
+    function updateGunaVisibility() {
+        const tamasBox = document.getElementById('tamasProtocolBox');
+        const rajasBox = document.getElementById('rajasResetBox');
+        const vectorCard = document.getElementById('vectorCard');
+
+        tamasBox.classList.remove('visible');
+        rajasBox.classList.remove('visible');
+
+        if (selectedGuna === 'Тамас') {
+            tamasBox.classList.add('visible');
+            vectorCard.style.display = 'none';
+        } else if (selectedGuna === 'Раджас') {
+            if (!rajasCleared) {
+                rajasBox.classList.add('visible');
+                vectorCard.style.display = 'none';
+            } else {
+                vectorCard.style.display = 'block';
+            }
         } else {
-            resetBox.classList.remove('visible');
+            // Саттва
+            vectorCard.style.display = 'block';
         }
+    }
+
+    // Полноэкранный счетчик сброса Раджаса (60 секунд)
+    let fsTimer = null;
+    function startFullscreenReset() {
+        if (fsTimer) return;
+        playBowl();
+        const overlay = document.getElementById('rajasFullscreenOverlay');
+        const display = document.getElementById('fsTimerDisplay');
+        let sec = 60;
+        display.innerText = sec;
+        overlay.classList.add('active');
+
+        fsTimer = setInterval(() => {
+            sec--;
+            display.innerText = sec;
+            if (sec <= 0) {
+                clearInterval(fsTimer);
+                fsTimer = null;
+                overlay.classList.remove('active');
+                playBowl();
+                rajasCleared = true;
+                updateGunaVisibility();
+            }
+        }, 1000);
+    }
+
+    function cancelFullscreenReset() {
+        if (fsTimer) {
+            clearInterval(fsTimer);
+            fsTimer = null;
+        }
+        document.getElementById('rajasFullscreenOverlay').classList.remove('active');
     }
 
     function saveMorningPlan() {
@@ -351,7 +449,7 @@
             advice.innerText = "Внимание: растет привязка к результату. Вспомните премортем-страховку.";
         } else {
             advice.style.color = 'var(--red)';
-            advice.innerText = "Критический избыточный потенциал! Сделайте 60-секундный сброс дыханием.";
+            advice.innerText = "Критический избыточный потенциал! Сделайте 60-секундный сброс.";
         }
 
         const db = getDB();
@@ -361,26 +459,24 @@
         }
     }
 
-    let resetTimer = null;
-    function runQuickReset(textElId, btnElId) {
-        if (resetTimer) return;
+    let dayResetTimer = null;
+    function runDayReset() {
+        if (dayResetTimer) return;
         playBowl();
-        const textEl = document.getElementById(textElId);
-        const btnEl = document.getElementById(btnElId);
+        const statusEl = document.getElementById('dayResetStatus');
+        const btnEl = document.getElementById('dayResetBtn');
         btnEl.disabled = true;
         let sec = 60;
+        statusEl.innerText = `${sec} сек`;
 
-        resetTimer = setInterval(() => {
+        dayResetTimer = setInterval(() => {
             sec--;
-            const cyclePos = (60 - sec) % 12;
-            const phase = cyclePos < 4 ? `ВДОХ (${4 - cyclePos}с)` : `МЕДЛЕННЫЙ ВЫДОХ (${12 - cyclePos}с)`;
-            textEl.innerText = `${phase} • Осталось: ${sec} сек`;
-
+            statusEl.innerText = `${sec} сек`;
             if (sec <= 0) {
-                clearInterval(resetTimer);
-                resetTimer = null;
+                clearInterval(dayResetTimer);
+                dayResetTimer = null;
                 btnEl.disabled = false;
-                textEl.innerText = "Сброс завершен. Кортизол снижен.";
+                statusEl.innerText = "Сброс завершен.";
                 playBowl();
             }
         }, 1000);
@@ -484,6 +580,7 @@
     }
 
     checkNewDay();
+    updateGunaVisibility();
     syncUI();
 </script>
 </body>

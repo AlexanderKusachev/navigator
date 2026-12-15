@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Навигатор">
+    <meta name="theme-color" content="#0d0d0f">
+    <link rel="manifest" href="./manifest.json">
+    <title>Навигатор Реальности</title>
+    <style>
+        :root {
+            --bg: #0d0d0f;
+            --card: #18181c;
+            --accent: #ff9f0a;
+            --green: #30d158;
+            --red: #ff453a;
+            --blue: #0a84ff;
+            --text: #f5f5f7;
+            --muted: #8e8e93;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Roboto, sans-serif;
+            display: flex; flex-direction: column; height: 100vh;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .header {
+            text-align: center; padding: 14px; font-weight: 600; font-size: 17px;
+            border-bottom: 1px solid #2c2c2e;
+        }
+        .content { flex: 1; overflow-y: auto; padding: 16px; display: none; flex-direction: column; }
+        .content.active { display: flex; }
+
+        .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid #2c2c2e; }
+        .card h3 { margin: 0 0 6px; font-size: 16px; color: var(--accent); }
+        .card p { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+
+        /* Селектор Гун */
+        .guna-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .guna-btn {
+            background: #2c2c2e; border: 1px solid transparent; border-radius: 12px;
+            padding: 12px 6px; text-align: center; color: var(--text); cursor: pointer;
+        }
+        .guna-btn.selected { border-color: var(--accent); background: rgba(255, 159, 10, 0.15); }
+        .guna-title { font-size: 14px; font-weight: 700; display: block; margin-bottom: 2px; }
+        .guna-sub { font-size: 11px; color: var(--muted); }
+
+        /* Поля ввода */
+        label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+        input[type="text"], textarea {
+            width: 100%; background: #2c2c2e; border: 1px solid #3a3a3c; border-radius: 10px;
+            padding: 12px; color: var(--text); font-size: 14px; margin-bottom: 12px;
+            font-family: inherit; user-select: text;
+        }
+        textarea { resize: none; height: 64px; }
+        input[type="range"] { width: 100%; margin: 8px 0 14px; accent-color: var(--accent); }
+
+        /* Кнопки */
+        .btn {
+            width: 100%; padding: 15px; border-radius: 14px; border: none;
+            font-size: 15px; font-weight: 600; cursor: pointer; text-align: center;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--accent); color: #000; }
+        .btn-secondary { background: #2c2c2e; color: var(--text); }
+        .btn-green { background: var(--green); color: #000; }
+
+        /* Большая кнопка пробуждения */
+        .wake-btn {
+            background: var(--card); border: 2px solid var(--accent); border-radius: 20px;
+            padding: 24px 16px; text-align: center; margin-bottom: 16px; cursor: pointer;
+        }
+        .wake-btn:active { background: rgba(255, 159, 10, 0.15); transform: scale(0.98); }
+        .wake-count { font-size: 42px; font-weight: 700; color: var(--accent); display: block; }
+        .wake-label { font-size: 15px; font-weight: 600; color: var(--text); margin-top: 4px; display: block; }
+        .wake-hint { font-size: 12px; color: var(--muted); margin-top: 4px; display: block; }
+
+        /* Блок сброса кортизола */
+        .reset-box {
+            background: #221c14; border: 1px solid var(--accent); border-radius: 12px;
+            padding: 12px; margin-bottom: 12px; text-align: center; display: none;
+        }
+        .reset-box.visible { display: block; }
+
+        /* Статистика */
+        .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #2c2c2e; font-size: 14px; }
+        .stat-row:last-child { border-bottom: none; }
+
+        /* Нижнее меню */
+        .tab-bar {
+            display: flex; border-top: 1px solid #2c2c2e; background: #121215;
+            padding: 8px 0;
+        }
+        .tab {
+            flex: 1; text-align: center; color: var(--muted); font-size: 11px;
+            padding: 4px; cursor: pointer;
+        }
+        .tab.active { color: var(--accent); font-weight: 600; }
+        .tab-icon { font-size: 20px; display: block; margin-bottom: 2px; }
+    </style>
+</head>
+<body>
+
+    <div class="header" id="headerTitle">Утро: Настройка SPEC</div>
+
+    <!-- ВКЛАДКА 1: УТРЕННИЙ ПРОТОКОЛ -->
+    <div class="content active" id="tab-morning">
+        <div class="card">
+            <h3>1. Калибровка состояния (Гуны)</h3>
+            <p>Оцените фон ума перед постановкой цели. Цели ставим только из ясности.</p>
+            <div class="guna-grid">
+                <div class="guna-btn" onclick="selectGuna('Тамас', this)">
+                    <span class="guna-title">Тамас</span>
+                    <span class="guna-sub">Вялость / Сон</span>
+                </div>
+                <div class="guna-btn" onclick="selectGuna('Раджас', this)">
+                    <span class="guna-title">Раджас</span>
+                    <span class="guna-sub">Суета / Стресс</span>
+                </div>
+                <div class="guna-btn selected" onclick="selectGuna('Саттва', this)">
+                    <span class="guna-title">Саттва</span>
+                    <span class="guna-sub">Ясный штиль</span>
+                </div>
+            </div>
+
+            <!-- Встроенный 60-сек сброс при Раджасе -->
+            <div class="reset-box" id="rajasResetBox">
+                <div style="font-size:13px; color:var(--accent); font-weight:600; margin-bottom:6px;">
+                    Обнаружен Раджас (кортизол). Сделайте 60-сек сброс перед планированием:
+                </div>
+                <div id="breathGuideText" style="font-size:15px; font-weight:700; margin-bottom:8px;">Ритм: 4 сек вдох / 8 сек выдох</div>
+                <button class="btn btn-secondary" style="padding:10px; font-size:13px;" id="quickResetBtn" onclick="runQuickReset('breathGuideText', 'quickResetBtn')">Запустить 60 сек</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>2. Вектор дня (SPEC + Премортем)</h3>
+            
+            <label>SELECT: Главная измеримая цель дня</label>
+            <input type="text" id="goalSelect" placeholder="Конкретный результат (программируем РАС)">
+
+            <label>PROJECT: Картина факта обладания (без надрыва)</label>
+            <input type="text" id="goalProject" placeholder="Что я вижу/чувствую, когда задача решена">
+
+            <label>ПРЕМОРТЕМ: Главное препятствие и страховка</label>
+            <input type="text" id="goalObstacle" placeholder="Где я могу забуксовать и какой запасной ход">
+
+            <label>COLLECT (WINeuver): Первый физический шаг</label>
+            <input type="text" id="goalStep" placeholder="Конкретное действие в рамках моей Дхармы">
+
+            <button class="btn btn-primary" onclick="saveMorningPlan()">Зафиксировать вектор дня</button>
+        </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: В МОМЕНТЕ (ДНЕВНОЙ ТРЕКЕР) -->
+    <div class="content" id="tab-day">
+        <div class="card" id="activeGoalCard">
+            <h3>Текущий вектор дня</h3>
+            <p id="activeGoalText" style="color:var(--text); font-weight:500;">Вектор на сегодня еще не задан во вкладке «Утро».</p>
+            <div id="activeStepText" style="font-size:12px; color:var(--accent);"></div>
+        </div>
+
+        <div class="wake-btn" onclick="registerAwakening()">
+            <span class="wake-count" id="dayWakeCount">0</span>
+            <span class="wake-label">Перехват автопилота (Центр осознания)</span>
+            <span class="wake-hint">Нажмите, когда поймали себя в «сне» на внешнем или внутреннем экране</span>
+        </div>
+
+        <div class="card">
+            <h3>Детектор избыточной важности</h3>
+            <p>Оцените текущую привязку и тревогу за результат: 0 — спокойное знание, 5 — гиперконтроль и страх.</p>
+            <div style="display:flex; justify-content:space-between; font-weight:600; font-size:14px;">
+                <span>Уровень важности:</span>
+                <span id="impValDisplay" style="color:var(--accent)">1 / 5</span>
+            </div>
+            <input type="range" min="0" max="5" value="1" id="impSlider" oninput="updateImportanceUI(this.value)">
+            <div id="impAdvice" style="font-size:12px; color:var(--green); margin-bottom:12px;">
+                Норма: состояние решимости действовать без вожделения.
+            </div>
+            
+            <button class="btn btn-secondary" id="dayResetBtn" onclick="runQuickReset('dayResetStatus', 'dayResetBtn')">Сбросить важность (60 сек дыхания 4–8)</button>
+            <div id="dayResetStatus" style="text-align:center; font-size:13px; color:var(--accent); margin-top:8px; font-weight:600;"></div>
+        </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: ИТОГ И ЖУРНАЛ (КАРМА-ЙОГА) -->
+    <div class="content" id="tab-evening">
+        <div class="card">
+            <h3>Вечерний разбор (Карма-йога)</h3>
+            <p>Оцените день не по внешнему призу, а по качеству ваших действий и отсутствию привязки к плодам (1–5).</p>
+            <div style="display:flex; justify-content:space-between; font-weight:600; font-size:14px;">
+                <span>Качество действий и покоя:</span>
+                <span id="karmaValDisplay" style="color:var(--green)">4 / 5</span>
+            </div>
+            <input type="range" min="1" max="5" value="4" id="karmaSlider" oninput="document.getElementById('karmaValDisplay').innerText = this.value + ' / 5'">
+            <textarea id="eveningNote" placeholder="Краткий вывод дня (без самокритики)..."></textarea>
+            <button class="btn btn-green" onclick="closeDayCycle()">Завершить цикл дня</button>
+        </div>
+
+        <div class="card">
+            <h3>Сводка навигации</h3>
+            <div class="stat-row"><span>Завершено циклов дня:</span><strong id="statCycles">0</strong></div>
+            <div class="stat-row"><span>Перехватов автопилота (всего):</span><strong id="statTotalWakes" style="color:var(--accent)">0</strong></div>
+            <div class="stat-row"><span>Средний индекс Карма-йоги:</span><strong id="statAvgKarma" style="color:var(--green)">—</strong></div>
+        </div>
+
+        <div class="card">
+            <h3>Архив циклов</h3>
+            <div id="archiveList" style="font-size:13px; color:var(--muted);">Пока нет завершенных дней</div>
+        </div>
+
+        <button class="btn btn-secondary" style="margin-top:auto; font-size:13px; color:var(--red);" onclick="resetNavigatorDB()">Очистить базу Навигатора</button>
+    </div>
+
+    <!-- НИЖНЕЕ МЕНЮ -->
+    <div class="tab-bar">
+        <div class="tab active" onclick="switchTab('morning', this)">
+            <span class="tab-icon">🧭</span>Утро (SPEC)
+        </div>
+        <div class="tab" onclick="switchTab('day', this)">
+            <span class="tab-icon">👁️</span>В моменте
+        </div>
+        <div class="tab" onclick="switchTab('evening', this)">
+            <span class="tab-icon">⚖️</span>Итог и Архив
+        </div>
+    </div>
+
+<script>
+    const DB_KEY = 'navigator_pwa_db';
+    let selectedGuna = 'Саттва';
+    let audioCtx = null;
+
+    // --- ЗВУК ЧАШИ (Синтез) ---
+    function playBowl() {
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const freqs = [220, 440, 659.25];
+            freqs.forEach((f, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.12 / (idx + 1), now + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 2.9);
+            });
+        } catch (e) {}
+    }
+
+    // --- БАЗА ДАННЫХ ---
+    function getDB() {
+        const raw = localStorage.getItem(DB_KEY);
+        return raw ? JSON.parse(raw) : {
+            today: {
+                date: new Date().toLocaleDateString('ru-RU'),
+                guna: 'Саттва',
+                select: '',
+                project: '',
+                obstacle: '',
+                step: '',
+                awakenings: 0,
+                maxImportance: 1
+            },
+            history: []
+        };
+    }
+
+    function saveDB(db) {
+        localStorage.setItem(DB_KEY, JSON.stringify(db));
+        syncUI();
+    }
+
+    function checkNewDay() {
+        const db = getDB();
+        const todayStr = new Date().toLocaleDateString('ru-RU');
+        if (db.today.date !== todayStr) {
+            db.today = {
+                date: todayStr,
+                guna: 'Саттва',
+                select: '',
+                project: '',
+                obstacle: '',
+                step: '',
+                awakenings: 0,
+                maxImportance: 1
+            };
+            saveDB(db);
+        }
+    }
+
+    // --- ЛОГИКА ВКЛАДКИ "УТРО" ---
+    function selectGuna(guna, el) {
+        selectedGuna = guna;
+        document.querySelectorAll('.guna-btn').forEach(b => b.classList.remove('selected'));
+        el.classList.add('selected');
+
+        const resetBox = document.getElementById('rajasResetBox');
+        if (guna === 'Раджас') {
+            resetBox.classList.add('visible');
+        } else {
+            resetBox.classList.remove('visible');
+        }
+    }
+
+    function saveMorningPlan() {
+        const select = document.getElementById('goalSelect').value.trim();
+        if (!select) {
+            alert("Укажите хотя бы главную цель дня (пункт SELECT).");
+            return;
+        }
+        const db = getDB();
+        db.today.guna = selectedGuna;
+        db.today.select = select;
+        db.today.project = document.getElementById('goalProject').value.trim();
+        db.today.obstacle = document.getElementById('goalObstacle').value.trim();
+        db.today.step = document.getElementById('goalStep').value.trim();
+        saveDB(db);
+        playBowl();
+        alert("Вектор дня зафиксирован. Переходите во вкладку «В моменте» для контроля внимания.");
+    }
+
+    // --- ЛОГИКА ВКЛАДКИ "В МОМЕНТЕ" ---
+    function registerAwakening() {
+        const db = getDB();
+        db.today.awakenings += 1;
+        saveDB(db);
+        if (navigator.vibrate) navigator.vibrate(40);
+    }
+
+    function updateImportanceUI(val) {
+        const num = parseInt(val);
+        document.getElementById('impValDisplay').innerText = `${num} / 5`;
+        const advice = document.getElementById('impAdvice');
+        if (num <= 1) {
+            advice.style.color = 'var(--green)';
+            advice.innerText = "Норма: состояние спокойного знания (Сакши).";
+        } else if (num <= 3) {
+            advice.style.color = 'var(--accent)';
+            advice.innerText = "Внимание: растет привязка к результату. Вспомните премортем-страховку.";
+        } else {
+            advice.style.color = 'var(--red)';
+            advice.innerText = "Критический избыточный потенциал! Сделайте 60-секундный сброс дыханием.";
+        }
+
+        const db = getDB();
+        if (num > db.today.maxImportance) {
+            db.today.maxImportance = num;
+            saveDB(db);
+        }
+    }
+
+    let resetTimer = null;
+    function runQuickReset(textElId, btnElId) {
+        if (resetTimer) return;
+        playBowl();
+        const textEl = document.getElementById(textElId);
+        const btnEl = document.getElementById(btnElId);
+        btnEl.disabled = true;
+        let sec = 60;
+
+        resetTimer = setInterval(() => {
+            sec--;
+            const cyclePos = (60 - sec) % 12;
+            const phase = cyclePos < 4 ? `ВДОХ (${4 - cyclePos}с)` : `МЕДЛЕННЫЙ ВЫДОХ (${12 - cyclePos}с)`;
+            textEl.innerText = `${phase} • Осталось: ${sec} сек`;
+
+            if (sec <= 0) {
+                clearInterval(resetTimer);
+                resetTimer = null;
+                btnEl.disabled = false;
+                textEl.innerText = "Сброс завершен. Кортизол снижен.";
+                playBowl();
+            }
+        }, 1000);
+    }
+
+    // --- ЛОГИКА ВКЛАДКИ "ИТОГ" ---
+    function closeDayCycle() {
+        const db = getDB();
+        const karmaScore = parseInt(document.getElementById('karmaSlider').value);
+        const note = document.getElementById('eveningNote').value.trim();
+
+        db.history.unshift({
+            date: db.today.date,
+            guna: db.today.guna,
+            goal: db.today.select || "Без записи цели",
+            awakenings: db.today.awakenings,
+            maxImp: db.today.maxImportance,
+            karma: karmaScore,
+            note: note
+        });
+
+        db.today.awakenings = 0;
+        db.today.maxImportance = 1;
+        document.getElementById('eveningNote').value = "";
+        saveDB(db);
+        playBowl();
+        alert("Цикл дня сохранен в архив.");
+    }
+
+    function resetNavigatorDB() {
+        if (confirm("Удалить всю историю Навигатора?")) {
+            localStorage.removeItem(DB_KEY);
+            syncUI();
+        }
+    }
+
+    // --- СИНХРОНИЗАЦИЯ ИНТЕРФЕЙСА ---
+    function syncUI() {
+        const db = getDB();
+
+        if (db.today.select) document.getElementById('goalSelect').value = db.today.select;
+        if (db.today.project) document.getElementById('goalProject').value = db.today.project;
+        if (db.today.obstacle) document.getElementById('goalObstacle').value = db.today.obstacle;
+        if (db.today.step) document.getElementById('goalStep').value = db.today.step;
+
+        document.getElementById('dayWakeCount').innerText = db.today.awakenings;
+        if (db.today.select) {
+            document.getElementById('activeGoalText').innerText = `Цель: ${db.today.select}`;
+            document.getElementById('activeStepText').innerText = db.today.step ? `Первый шаг: ${db.today.step}` : '';
+        } else {
+            document.getElementById('activeGoalText').innerText = "Вектор на сегодня еще не задан во вкладке «Утро».";
+            document.getElementById('activeStepText').innerText = "";
+        }
+
+        document.getElementById('statCycles').innerText = db.history.length;
+        const totalWakes = db.history.reduce((s, item) => s + item.awakenings, 0) + db.today.awakenings;
+        document.getElementById('statTotalWakes').innerText = totalWakes;
+
+        if (db.history.length > 0) {
+            const avgK = db.history.reduce((s, item) => s + item.karma, 0) / db.history.length;
+            document.getElementById('statAvgKarma').innerText = `${avgK.toFixed(1)} / 5`;
+
+            document.getElementById('archiveList').innerHTML = db.history.map(h => `
+                <div class="stat-row" style="flex-direction:column; gap:4px;">
+                    <div style="display:flex; justify-content:space-between; color:var(--text);">
+                        <strong>${h.date} (${h.guna})</strong>
+                        <span style="color:var(--green)">Карма-йога: ${h.karma}/5</span>
+                    </div>
+                    <div style="color:var(--accent); font-size:12px;">Цель: ${h.goal}</div>
+                    <div>Пробуждений: ${h.awakenings} • Пик важности: ${h.maxImp}/5</div>
+                    ${h.note ? `<div style="font-style:italic;">«${h.note}»</div>` : ''}
+                </div>
+            `).join('');
+        } else {
+            document.getElementById('statAvgKarma').innerText = "—";
+            document.getElementById('archiveList').innerHTML = "Пока нет завершенных дней";
+        }
+    }
+
+    // --- НАВИГАЦИЯ ---
+    function switchTab(tabName, el) {
+        document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.add('active');
+        el.classList.add('active');
+
+        const titles = {
+            'morning': 'Утро: Настройка SPEC',
+            'day': 'В моменте: Контроль важности',
+            'evening': 'Итог: Карма-йога и Архив'
+        };
+        document.getElementById('headerTitle').innerText = titles[tabName];
+        syncUI();
+    }
+
+    // --- SERVICE WORKER ---
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js', { scope: './' });
+        });
+    }
+
+    checkNewDay();
+    syncUI();
+</script>
+</body>
+</html>
